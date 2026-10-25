@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        // 国内镜像：插件下载更快（Gradle Plugin Portal 的阿里云镜像）
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url = 'https://maven.aliyun.com/repository/central' }
+    }
+}
+
+// 不引 foojay：离线构建时它不在缓存里。Java 21 用本机 toolchain / JAVA_HOME。
+dependencyResolutionManagement {
+    repositories {
+        // 依赖下载镜像（Maven Central 的阿里云镜像，避免卡在下载/版本加载）
+        maven { url = 'https://maven.aliyun.com/repository/central' }
+        mavenCentral()
+    }
+}

@@ -1,0 +1,105 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.141'
+    id 'idea'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    // 目前依赖 jar 走本地 libs/；以后换成 Maven 时在这里加仓库。
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // 1.21.1 移植阶段先不接 MG/L2，等实体/物品开始搬时再打开。
+    // 依赖 jar 放 libs/（.gitignore 已忽略），从整合包 mods/ 复制：
+    //   modulargolems-3.1.44.jar
+    //   l2library-3.0.9.jar
+    //   l2damagetracker-3.0.5.jar（从 MG 的 META-INF/jarjar 拆出）
+    //   l2serial-3.1.2.jar（从 L2Library 的 META-INF/jarjar 拆出）
+    //
+    // def mg = file('libs/modulargolems-3.1.44.jar')
+    // if (mg.exists()) {
+    //     compileOnly files(mg)
+    //     compileOnly files('libs/l2library-3.0.9.jar')
+    //     compileOnly files('libs/l2damagetracker-3.0.5.jar')
+    //     compileOnly files('libs/l2serial-3.1.2.jar')
+    // }
+}
+
+// mods.toml / neoforge.mods.toml 的版本替换
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-AdefaultObfuscationEnv=named']
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
