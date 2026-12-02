@@ -220,6 +220,8 @@ config/l2_configs/dragon_golems-common.toml
   **俯冲也触发冲锋族**（静默：不播冲锋动作，只结算伤害与命中效果）；
   幽匿音波 goal 修复（不再被 20 tick 的 goal 清理误摘）。
 - 死亡/受伤音效补上（兼容 ArcaneVortex 等对 `getDeathSound()` 做非空断言的模组）。
+- **骑龙时手持万能手杖不会被 Shift 甩下**（`PlayerStopRidingMixin`）：这样在龙背上按
+  Shift + 滚轮切 `omnipotent_wand_*` 模式时不会先下车；换到别的物品即可正常下车。
 - **目标本家版本 2.7.6**（`mods.toml` 要求 ≥ 2.7.6；`libs/` 已换成 2.7.6 的 jar）。
 
 ### 0.5（历史）

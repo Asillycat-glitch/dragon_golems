@@ -1094,6 +1094,25 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
     }
 
     /**
+     * 是不是本家的「万能手杖」——五种模式各是一个独立物品
+     * （{@code omnipotent_wand_command / _retrieval / _summon / _rider / _squad}），
+     * 靠 l2itemselector 切模式时整件换掉，所以不能只认其中一种。
+     *
+     * <p>用途：骑着龙、手里拿着万能手杖时不响应原版 Shift 下车
+     * （见 {@code PlayerStopRidingMixin}）。这样在龙背上按 Shift 相关的组合键
+     * 切手杖模式/看轮盘时，不会先把人从龙背上弹下去。
+     */
+    public static boolean isOmnipotentWand(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id != null
+                && "modulargolems".equals(id.getNamespace())
+                && id.getPath().startsWith("omnipotent_wand_");
+    }
+
+    /**
      * 上龙。服务端执行真正的 {@code startRiding}，客户端只回成功让手感一致
      * （和原版 {@code Animal.mobInteract} 里 {@code player.startRiding(this)} 的分端写法一致）。
      *

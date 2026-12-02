@@ -1,0 +1,14 @@
+{
+  "mappings": {
+    "a_silly_cat/dragon_golems/mixin/PlayerStopRidingMixin": {
+      "wantsToStopRiding": "Lnet/minecraft/world/entity/player/Player;m_36342_()Z"
+    }
+  },
+  "data": {
+    "searge": {
+      "a_silly_cat/dragon_golems/mixin/PlayerStopRidingMixin": {
+        "wantsToStopRiding": "Lnet/minecraft/world/entity/player/Player;m_36342_()Z"
+      }
+    }
+  }
+}

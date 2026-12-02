@@ -228,6 +228,12 @@ return count <= Math.min(size * 2 - 1, 3) && total <= getBbWidth() + 1e-3;
 > （试过，编译不过），所以下降键只能另绑一个客户端自己发。
 > 又因为 Ctrl 这类键服务端根本看不见，所以升降状态走自定义包
 > （`DragonRideInputPacket`），而不是读玩家身上的状态。
+>
+> **例外（2026-11-30）：手持本家万能手杖骑龙时，`wantsToStopRiding()` 被
+> `PlayerStopRidingMixin` 强制返回 `false`。** 万能手杖的 `omnipotent_wand_*` 五种模式是
+> l2itemselector 的 `CustomDisplaySelectItem`，切模式要按 Shift + 滚轮；不拦的话人会先被
+> Shift 从龙背上甩下去。换到别的物品就恢复正常下车。mixin 只针对原版 `Player` 这一条方法，
+> 配了 `dragon_golems.refmap.json`（`wantsToStopRiding` → `m_36342_`）才能在正式版里命中 SRG 名。
 
 要点：
 
