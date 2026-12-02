@@ -9,10 +9,13 @@ displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
+[[mixins]]
+config="dragon_golems.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.242,)"
+versionRange="[21.1.219,)"
 ordering="NONE"
 side="BOTH"
 
@@ -23,18 +26,18 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# 骨架阶段先不声明 MG / L2 依赖，保证空 mod 能单独启动。
-# 开始搬 GolemType / 实体时再打开；届时同时打开 build.gradle 里的 compileOnly。
-#[[dependencies.${mod_id}]]
-#modId="modulargolems"
-#type="required"
-#versionRange="[3.1.44,)"
-#ordering="NONE"
-#side="BOTH"
-#
-#[[dependencies.${mod_id}]]
-#modId="l2library"
-#type="required"
-#versionRange="[3.0.9,)"
-#ordering="NONE"
-#side="BOTH"
+# 龙是 MG 的一个 GolemType：实体 / 部件 / 渲染 / AI 全走它的框架。
+[[dependencies.${mod_id}]]
+modId="modulargolems"
+type="required"
+versionRange="[3.2.1,)"
+ordering="AFTER"
+side="BOTH"
+
+# 注册（L2Registrate）、数据包配置（ConfigTypeEntry）、序列化（l2serial）。
+[[dependencies.${mod_id}]]
+modId="l2library"
+type="required"
+versionRange="[3.0.8,)"
+ordering="AFTER"
+side="BOTH"

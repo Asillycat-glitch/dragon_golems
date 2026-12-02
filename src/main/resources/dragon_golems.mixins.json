@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "a_silly_cat.dragon_golems.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "GolemMaterialConfigMixin",
+    "GolemCheckRideMixin",
+    "RideUpgradeMixin",
+    "PlayerStopRidingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+

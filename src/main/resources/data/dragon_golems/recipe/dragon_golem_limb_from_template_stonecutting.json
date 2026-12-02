@@ -1,0 +1,10 @@
+{
+    "type":  "minecraft:stonecutting",
+    "ingredient":  {
+                       "item":  "dragon_golems:dragon_golem_template"
+                   },
+    "result":  {
+                   "id":  "dragon_golems:dragon_golem_limb",
+                   "count":  1
+               }
+}

@@ -1,0 +1,24 @@
+{
+    "type":  "minecraft:crafting_shaped",
+    "category":  "equipment",
+    "key":  {
+                "A":  {
+                          "item":  "modulargolems:metal_golem_template"
+                      },
+                "B":  {
+                          "item":  "minecraft:lapis_lazuli"
+                      },
+                "I":  {
+                          "item":  "minecraft:diamond_block"
+                      }
+            },
+    "pattern":  [
+                    "I I",
+                    "BAB"
+                ],
+    "result":  {
+                   "id":  "dragon_golems:dragon_armor_tail_diamond",
+                   "count":  1
+               },
+    "show_notification":  true
+}

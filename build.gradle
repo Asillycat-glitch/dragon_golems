@@ -54,20 +54,11 @@ configurations {
 }
 
 dependencies {
-    // 1.21.1 移植阶段先不接 MG/L2，等实体/物品开始搬时再打开。
-    // 依赖 jar 放 libs/（.gitignore 已忽略），从整合包 mods/ 复制：
-    //   modulargolems-3.1.44.jar
-    //   l2library-3.0.9.jar
-    //   l2damagetracker-3.0.5.jar（从 MG 的 META-INF/jarjar 拆出）
-    //   l2serial-3.1.2.jar（从 L2Library 的 META-INF/jarjar 拆出）
-    //
-    // def mg = file('libs/modulargolems-3.1.44.jar')
-    // if (mg.exists()) {
-    //     compileOnly files(mg)
-    //     compileOnly files('libs/l2library-3.0.9.jar')
-    //     compileOnly files('libs/l2damagetracker-3.0.5.jar')
-    //     compileOnly files('libs/l2serial-3.1.2.jar')
-    // }
+    // 依赖 jar 走 libs/（.gitignore 已忽略）。
+    // 3.1.44 / 3.0.9 以及它们 META-INF/jarjar 里拆出来的库都要放进来：
+    // MG 的公开签名里直接用到了 Val（l2core）、ItemWrapper（mob_weapon_api）、SerialClass（l2serial），
+    // 少一个就会在编译期报"找不到符号"。
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
 }
 
 // mods.toml / neoforge.mods.toml 的版本替换
