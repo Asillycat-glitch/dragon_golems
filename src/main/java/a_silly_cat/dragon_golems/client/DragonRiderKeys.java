@@ -221,13 +221,20 @@ public final class DragonRiderKeys {
         private static int readFlags(Minecraft mc) {
             boolean up = false;
             boolean down = false;
+            // 手里拿着万能手杖时，Shift 是"切手杖模式"的修饰键（Shift + 滚轮），
+            // 不能再当下降用；否则切模式的同时龙会往下扎。
+            boolean wandModifier = mc.player.getVehicle() instanceof DragonGolemEntity
+                    && (DragonGolemEntity.isOmnipotentWand(mc.player.getMainHandItem())
+                    || DragonGolemEntity.isOmnipotentWand(mc.player.getOffhandItem()));
             if (mc.player instanceof LocalPlayer) {
                 // 不写 var local = (LocalPlayer) mc.player：var 局部变量在语言层面是隐式 final，
                 // 而模式变量也是隐式 final，两者撞在一起 javac 会报"模式变量不是最终变量"。
                 var input = mc.player.input;
                 if (input != null) {
                     up = input.jumping;
-                    down = input.shiftKeyDown;
+                    if (!wandModifier) {
+                        down = input.shiftKeyDown;
+                    }
                 }
             }
             if (!up && mc.options.keyJump.isDown()) {
