@@ -117,7 +117,7 @@ R 冲锋 / G 龙息 / V 龙弹·音爆），背上另外还能驮最多 3 个傀
 ## 安装
 
 1. **Modular Golems ≥ 2.7.6** 和 **l2library ≥ 2.5.3**。
-2. 把 `dragon_golems-<版本>.jar` 丢进 `mods/`。
+2. 把 `dragon_golems-<mod_version>-<MC版本>.jar`（如 `dragon_golems-0.6-1.20.1.jar`）丢进 `mods/`。
 3. **不要和 `golems_arsenal` 一起装**：两边都注册了龙类型，会撞注册；
    0.6 起只维护本仓库这一条龙，旧整合包请只留一边。
 4. 进一次游戏后会生成 `config/l2_configs/dragon_golems-common.toml`（和傀儡装配的配置同目录）：
@@ -129,7 +129,8 @@ R 冲锋 / G 龙息 / V 龙弹·音爆），背上另外还能驮最多 3 个傀
 ./gradlew build
 ```
 
-产物在 `build/libs/dragon_golems-<版本>.jar`。
+产物在 `build/libs/dragon_golems-<mod_version>-<MC版本>.jar`
+（如 `dragon_golems-0.6-1.20.1.jar`；仓库里的 1.21.1 分支用同名 mod 版本 + 自己的 MC 后缀）。
 
 ## 代码结构
 

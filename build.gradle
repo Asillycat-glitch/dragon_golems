@@ -5,7 +5,9 @@ plugins {
 }
 
 group = mod_group_id
-version = mod_version
+// 产物名带上 MC 版本（dragon_golems-<mod_version>-<minecraft_version>.jar）：
+// 仓库里还有 1.21.1 分支，同一个 mod_version 靠这个后缀区分。
+version = "${mod_version}-${minecraft_version}"
 
 base {
     archivesName = mod_id

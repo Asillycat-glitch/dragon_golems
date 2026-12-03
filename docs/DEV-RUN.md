@@ -45,7 +45,7 @@ property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/ou
 
 ```
 ./gradlew build
-copy build\libs\dragon_golems-<版本>.jar <整合包>\mods\
+copy build\libs\dragon_golems-<mod_version>-<MC版本>.jar <整合包>\mods\
 ```
 
 （`<版本>` 就是 `gradle.properties` 里的 `mod_version`；写成占位符是为了以后升版本不用回来改这里。）
