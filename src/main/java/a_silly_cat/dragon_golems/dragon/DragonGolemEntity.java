@@ -1029,24 +1029,35 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
      *
      * <p>原来直接返回 {@code getMode().isMovable() && !isInSittingPose()}，而"停留"的命令
      * 正好把 {@code movable} 设成 false。于是"停着才能骑、骑上却动不了"：玩家骑上去之后
-     * WASD 一点反应都没有。有人驾驶时一律视为可动，控制权交给玩家。
+     * WASD 一点反应都没有。有玩家在驾驶时一律视为可动，控制权交给玩家。
+     *
+     * <p><b>傀儡乘客不算驾驶</b>（2026-12-06 修）：之前 {@code hasDriverSeatOccupied()}
+     * 把"背上有傀儡"也算成有人驾驶，结果 STAND 模式被解锁，龙带着炮台自己乱飞。
+     * 现在只有 {@link #getControllingPassenger()}（玩家）能无条件放开；傀儡乘客只让
+     * {@link #canUseAttackGoals()} 为真，不动 {@code isMovable} 这条移动闸门。
      */
     @Override
     public boolean isMovable() {
-        // 驾驶位有人（玩家在开，或者背上驮着傀儡当炮台）就一律视为可动。
-        // 不能只看 getControllingPassenger()：傀儡不在其中，那会让 STAND 模式下的
-        // "龙+傀儡"组合彻底打不了架（见 hasDriverSeatOccupied 的说明）。
-        if (this.hasDriverSeatOccupied()) {
+        // 玩家在开：STAND 也要能 WASD。
+        if (this.getControllingPassenger() != null) {
             return true;
         }
         // ★ 这里**不要**再为"有敌人"开口子。
         //   我一度加过 `if (getTarget() != null) return true;`，理由是"停止模式下龙一直索敌
         //   却不出手，连自保都不行"。但用户明确澄清：**"停止模式下不攻击"就是设计本意** ——
         //   "停"是"把它放下、别动手"的指令，不是"换个地方打"。
-        //   而且三个攻击 goal 的 canUse() 第一句都是 isMovable()，所以"不能移动"
-        //   在实现上就等于"不能攻击"，这正是那个设计得以成立的地方。
-        //   （注意：这不会影响骑乘升降 —— 那条走 tickVertical，只看 localFloorY 和按键。）
+        //   攻击 goal 现在改用 canUseAttackGoals()（傀儡乘客仍可开火），移动类的 idle/patrol/teleport
+        //   继续吃这道闸门，所以"停下来 + 背炮台"不会再解锁乱飞。
         return super.isMovable();
+    }
+
+    /**
+     * 攻击类 goal 的闸门：允许移动，或者背上至少坐着一个傀儡（龙背炮台）。
+     *
+     * <p>和 {@link #isMovable()} 分开的原因见上：STAND + 傀儡乘客时"能打"但"不能自己移动"。
+     */
+    public boolean canUseAttackGoals() {
+        return this.isMovable() || this.hasGolemPassenger();
     }
 
     /**

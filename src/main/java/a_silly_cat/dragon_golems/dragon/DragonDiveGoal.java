@@ -197,10 +197,10 @@ public class DragonDiveGoal extends Goal {
             }
             return false;
         }
-        if (!this.dragon.isMovable() || this.dragon.isInSittingPose()) {
+        if (!this.dragon.canUseAttackGoals() || this.dragon.isInSittingPose()) {
             if (trace) {
                 Dragon_golems.LOGGER.info("[dive] canUse=false: movable={} sitting={}",
-                        this.dragon.isMovable(), this.dragon.isInSittingPose());
+                        this.dragon.canUseAttackGoals(), this.dragon.isInSittingPose());
             }
             return false;
         }

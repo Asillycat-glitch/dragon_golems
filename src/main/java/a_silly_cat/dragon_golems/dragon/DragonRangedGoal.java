@@ -140,7 +140,7 @@ public class DragonRangedGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!this.dragon.isMovable() || this.dragon.isInSittingPose()) {
+        if (!this.dragon.canUseAttackGoals() || this.dragon.isInSittingPose()) {
             return false;
         }
         // ★ 幽灵模式（noPhysics：洞穴穿墙 / 自动脱困）允许继续开火：

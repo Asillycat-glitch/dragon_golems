@@ -225,6 +225,8 @@ config/l2_configs/dragon_golems-common.toml
   Shift + 滚轮切 `omnipotent_wand_*` 模式时不会先下车；换到别的物品即可正常下车。
 - **傀儡自动名字**补上 `golem_type.dragon_golems.dragon_golem.named`（`%s龙傀儡`），
   不再显示原始翻译键 / 缺材料前缀。
+- **背上有傀儡不再解锁 STAND 的移动**：`isMovable()` 只看玩家驾驶；龙背炮台要开火走
+  `canUseAttackGoals()`，所以"停止"模式下不会再自己乱飞。
 - **目标本家版本 2.7.6**（`mods.toml` 要求 ≥ 2.7.6；`libs/` 已换成 2.7.6 的 jar）。
 
 ### 0.5（历史）

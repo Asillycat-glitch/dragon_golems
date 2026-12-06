@@ -107,7 +107,7 @@ public class DragonSonicGoal extends Goal {
         if (!this.dragon.isSonicBody()) {
             return false;
         }
-        if (!this.dragon.isMovable() || this.dragon.isInSittingPose()) {
+        if (!this.dragon.canUseAttackGoals() || this.dragon.isInSittingPose()) {
             return false;
         }
         // 幽灵模式（洞穴穿墙 / 脱困）允许继续开火：它要靠穿墙离开死角，
