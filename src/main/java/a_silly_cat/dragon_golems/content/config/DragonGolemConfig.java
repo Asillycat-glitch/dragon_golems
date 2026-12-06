@@ -126,8 +126,65 @@ public final class DragonGolemConfig {
         return bool(COMMON.mountUpgradeForDragon, true);
     }
 
-    // ---- 选定 / 拾取（问题：选定框太小，回收和选择不方便）----
+    // ---- 傀儡炮击（dragon_golems:golem_cannon_upgrade）----
 
+    /**
+     * 「傀儡炮击」总开关（默认开）。
+     *
+     * <p>关掉之后：升级还能装、还能卸（{@code fitsOn} 不看这个开关），但<b>不会开炮</b>，
+     * 同时"乘坐期间傀儡不能攻击"那半边也跟着失效 —— 因为缴械的判据是
+     * {@code hasGolemCannon() && disarmPassengers}，而 {@code tickDragon} 在这个开关关掉时
+     * 会直接 return（见 {@link #golemCannonDisarmPassengers()} 的说明）。
+     *
+     * <p>给整合包作者留的退路：想彻底退回"傀儡纯粹是炮台"的 0.6 行为，把升级卸下来就行；
+     * 这个开关是"整条机制临时停摆"用的（比如排查卡顿时）。
+     */
+    public static boolean golemCannon() {
+        return bool(COMMON.golemCannonEnabled, true);
+    }
+
+    /** 两发炮击之间的冷却（tick，默认 80 = 4 秒）。 */
+    public static int golemCannonCooldown() {
+        return Mth.clamp(integer(COMMON.golemCannonCooldown, 80), 10, 600);
+    }
+
+    /** 索敌距离（格，默认 48）：超出这个距离不开炮，免得炮弹飞一整个屏幕。 */
+    public static double golemCannonRange() {
+        return Mth.clamp(num(COMMON.golemCannonRange, 48.0D), 4.0D, 128.0D);
+    }
+
+    /**
+     * 炮弹的水平速度（格/tick，默认 1.4 ≈ 28 格/秒）。
+     *
+     * <p>它同时决定飞行 tick：{@code tick = 水平距离 / 速度}（夹在 6~80 tick）。
+     * 调大 = 更平更快、抛物线更扁；调小 = 更高的抛射角、更好看但更容易被地形挡。
+     */
+    public static double golemCannonSpeed() {
+        return Mth.clamp(num(COMMON.golemCannonSpeed, 1.4D), 0.4D, 4.0D);
+    }
+
+    /** 提前量系数（默认 0.5）：按目标当前速度 × 这个系数往前多瞄一点。 */
+    public static double golemCannonLead() {
+        return Mth.clamp(num(COMMON.golemCannonLead, 0.5D), 0.0D, 4.0D);
+    }
+
+    /** 炮击伤害的总倍率（默认 1.0）：公式见 {@code DragonGolemCannon#shellDamage}。 */
+    public static double golemCannonDamageFactor() {
+        return Mth.clamp(num(COMMON.golemCannonDamageFactor, 1.0D), 0.0D, 10.0D);
+    }
+
+    /**
+     * 装上炮击之后，背上的傀儡<b>乘坐期间不许攻击</b>（默认开）。
+     *
+     * <p>这是这条升级的"代价"，默认必须开：傀儡从炮台变成炮弹，留在背上还能开火的话，
+     * 这条升级就变成纯增益了（投不投都一样）。关掉 = 允许"又能打又能投"，
+     * 只建议拿来做测试或者爽玩。
+     */
+    public static boolean golemCannonDisarmPassengers() {
+        return bool(COMMON.golemCannonDisarmPassengers, true);
+    }
+
+    // ---- 选定 / 拾取（问题：选定框太小，回收和选择不方便）----
     /**
      * 头部 / 脖颈 / 躯干 / 尾巴 / 双翼这些<b>子碰撞箱</b>的额外拾取半径（格，默认 1.0）。
      *
@@ -473,6 +530,14 @@ public final class DragonGolemConfig {
         }
     }
 
+    private static int integer(ForgeConfigSpec.IntValue value, int fallback) {
+        try {
+            return value.get();
+        } catch (Throwable e) {
+            return fallback;
+        }
+    }
+
     public static class Common {
 
         public final ForgeConfigSpec.BooleanValue breathDiminishing;
@@ -483,6 +548,14 @@ public final class DragonGolemConfig {
         public final ForgeConfigSpec.IntValue partMaterialCost;
 
         public final ForgeConfigSpec.BooleanValue mountUpgradeForDragon;
+
+        public final ForgeConfigSpec.BooleanValue golemCannonEnabled;
+        public final ForgeConfigSpec.IntValue golemCannonCooldown;
+        public final ForgeConfigSpec.DoubleValue golemCannonRange;
+        public final ForgeConfigSpec.DoubleValue golemCannonSpeed;
+        public final ForgeConfigSpec.DoubleValue golemCannonLead;
+        public final ForgeConfigSpec.DoubleValue golemCannonDamageFactor;
+        public final ForgeConfigSpec.BooleanValue golemCannonDisarmPassengers;
 
         public final ForgeConfigSpec.DoubleValue pickRadius;
         public final ForgeConfigSpec.DoubleValue bodyPickRadius;
@@ -599,6 +672,34 @@ public final class DragonGolemConfig {
                     .comment("本家的坐骑升级（modulargolems:mount_upgrade）能否装到龙身上",
                             "本家 fitsOn 只认狗型；开关只影响『能不能装』，装上后的驾驶/骑手指令照常可用")
                     .define("mountUpgradeOnDragon", true);
+            builder.pop();
+
+            builder.comment("傀儡炮击（dragon_golems:golem_cannon_upgrade：把背上的傀儡丢出去当炮弹）").push("cannon");
+            this.golemCannonEnabled = builder
+                    .comment("炮击总开关（默认 true）",
+                            "关掉 = 升级还能装，但不会开炮，『乘坐期间傀儡不能攻击』也一起失效")
+                    .define("enabled", true);
+            this.golemCannonCooldown = builder
+                    .comment("两发之间的冷却（tick，默认 80 = 4 秒）")
+                    .defineInRange("cooldownTicks", 80, 10, 600);
+            this.golemCannonRange = builder
+                    .comment("索敌距离（格，默认 48）：超出这个距离不开炮")
+                    .defineInRange("range", 48.0D, 4.0D, 128.0D);
+            this.golemCannonSpeed = builder
+                    .comment("炮弹水平速度（格/tick，默认 1.4 ≈ 28 格/秒）",
+                            "同时决定飞行 tick（距离 / 速度，夹在 6~80 tick）：调大更平更快，调小抛得更高")
+                    .defineInRange("speed", 1.4D, 0.4D, 4.0D);
+            this.golemCannonLead = builder
+                    .comment("提前量系数（默认 0.5）：按目标当前速度 × 这个系数往前多瞄一点")
+                    .defineInRange("lead", 0.5D, 0.0D, 4.0D);
+            this.golemCannonDamageFactor = builder
+                    .comment("炮击伤害总倍率（默认 1.0）",
+                            "基伤 = (傀儡攻击 + 4) × 重量(血/40) × 体型(宽/1.4) × 0.6，再乘高度加成与这个倍率")
+                    .defineInRange("damageFactor", 1.0D, 0.0D, 10.0D);
+            this.golemCannonDisarmPassengers = builder
+                    .comment("装上炮击后，背上的傀儡乘坐期间不许攻击（默认 true，这是这条升级的代价）",
+                            "关掉 = 又能打又能投（只建议测试/爽玩）")
+                    .define("disarmPassengers", true);
             builder.pop();
 
             builder.comment("选定 / 拾取（准星选中、回收手杖、徒手回收都吃这一项）").push("selection");

@@ -17,6 +17,18 @@ public final class DragonDebug {
     public static final boolean RIDE = false;
 
     /**
+     * 打开后输出 {@code [cannon]} 系列日志：每一发<b>发射</b>（谁被丢出去、朝谁、初速多少）
+     * 和每一次<b>落点引爆</b>（下落高度、爆炸半径、基伤）。
+     *
+     * <p>排查"装了升级却不开炮 / 打不中 / 伤害不对"时用：
+     * 一行都没有 = 没进开火分支（没目标、超射程、没乘客、冷却还没走完）；
+     * 有发射没引爆 = 炮弹卡住了（超时兜底会补一发，日志里也能看到）。
+     *
+     * <p><b>默认关闭</b>；这些是高频诊断，正式游玩时开着会持续刷日志。
+     */
+    public static final boolean CANNON = false;
+
+    /**
      * 打开后，每次 {@code updateAttributes} 都打一行 {@code [render]}：<b>服务端 / 客户端各自的
      * modifier 表内容</b>。
      *

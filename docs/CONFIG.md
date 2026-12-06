@@ -310,6 +310,8 @@ public boolean dealSkillDamage(LivingEntity target, @Nullable DamageSource sourc
 | 不要放宽最大生命上限 | `attributes.maxHealthCapFix = false`（超上限的部分会重新被夹掉，也可以改装 AttributeFix） |
 | 让 `*AttackGoal`（goal 族）回来 | `skills.nativeSkillGoals = true` |
 | 俯冲不再触发地震/跳劈 | `skills.diveTriggersMelee = false` |
+| 不要傀儡炮击 | 把 `dragon_golems:golem_cannon_upgrade` 从龙身上卸下来（这才是"退回 0.6"的正解）；只想临时停摆用 `cannon.enabled = false` |
+| 炮击照打、但背上的傀儡也照打 | `cannon.disarmPassengers = false`（超模，只建议测试） |
 
 ## 九、洞穴战斗 / 寻路 / 岩浆（0.4 起，0.5 收尾）
 
@@ -415,3 +417,36 @@ A* 不是每 tick 跑，而是：
 - 日志：`[target] ... forced=true/false patrolValid=...`（`debug.pathLog` 打开时）。
 - 龙息伤害现在对**每个候选目标**单独做"嘴 → 目标"的方块遮挡检查；
   隔着地板/墙角的上层目标不会再掉血（同一锥体里、视线通畅的目标仍然吃 AoE）。
+
+## 十、傀儡炮击（0.7 新增）
+
+升级 `dragon_golems:golem_cannon_upgrade`（"傀儡炮击"）自带一段 `[cannon]` 配置。
+机制与公式见 [MOUNT.md](MOUNT.md) 的「傀儡炮击」一节，这里只列"想调手感改哪个键"：
+
+| 键 | 默认 | 作用 / 怎么调 |
+|---|---|---|
+| `cannon.enabled` | `true` | 总开关。关掉 = 不开炮，**且"乘坐期间傀儡不能攻击"一起失效**（缴械的判据是"装了升级 && 这条为真"） |
+| `cannon.cooldownTicks` | `80` | 两发间隔（tick）。背上有 6 个乘客时，80 tick ≈ 24 秒投完 |
+| `cannon.range` | `48.0` | 索敌距离（格）。超了不开炮；调小可以避免"炮弹飞过整个战场" |
+| `cannon.speed` | `1.4` | 炮弹水平速度（格/tick），同时决定飞行 tick（`距离 / 速度`，夹 6~80）。**调大更平更快，调小抛得更高** |
+| `cannon.lead` | `0.5` | 提前量系数：按目标当前速度多瞄一点。目标老是跑开就加大 |
+| `cannon.damageFactor` | `1.0` | 伤害总倍率，一把梭 |
+| `cannon.disarmPassengers` | `true` | 代价开关：装了升级后乘客不许攻击。关掉 = 又能打又能投（超模） |
+
+伤害公式（想改数值前先看这一行）：
+
+```
+基伤 = (傀儡攻击 + 4) × clamp(最大生命/40, 0.5, 4) × clamp(体型宽/1.4, 0.5, 3) × 0.6
+高度加成 = 1 + min(下落高度/8, 2)          // 每 8 格 +100%，封顶 3 倍
+最终伤害 = 基伤 × 高度加成 × cannon.damageFactor × (1 − 0.5 × 距离/半径)
+半径 = clamp(2 + 体型系数 + min(下落高度,24) × 0.15, 2, 10)
+```
+
+- **下落高度**取"飞行途中的最高点 − 落地高度"，不是发射点：高抛出去的确实更高；
+- 数值在**发射那一刻冻结**（攻击 / 最大生命 / 体型），飞行途中傀儡被改小也不会变；
+- 伤害走 `DragonGolemEntity.dealSkillDamage`，所以本家"靠伤害事件生效"的升级照样吃。
+
+诊断：`DragonDebug.CANNON = true`（`dragon/DragonDebug.java`，**代码开关，不在 TOML 里**）
+会打 `[cannon]` 日志：每发"谁被发射 / 朝谁 / 初速 / 起点"，每次落点"下落高度 / 半径 / 基伤"。
+排查顺序：一行都没有 → 没进开火分支（没目标 / 超射程 / 没乘客 / 冷却没走完）；
+有发射没引爆 → 炮弹卡住了（超时兜底 160 tick 会补一发，日志里也能看到）。

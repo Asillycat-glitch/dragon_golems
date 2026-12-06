@@ -1102,6 +1102,12 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         this.setIdleSettled(false);
         super.addPassenger(passenger);
         this.onPassengersChanged();
+        // 装了「傀儡炮击」的龙：傀儡一上背就缴械（乘员 = 炮弹，不再开火）。
+        // 每 tick 的缴械在 DragonGolemCannon.disarmPassengers 里，这里补的是"上背那一瞬间"——
+        // 否则它会带着上背之前锁定的目标照旧打一两下才被清掉。
+        if (passenger instanceof AbstractGolemEntity<?, ?> golem && this.cannonDisarmsPassengers()) {
+            golem.setTarget(null);
+        }
     }
 
     /**
@@ -2152,6 +2158,59 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         return count;
     }
 
+    // ---- 傀儡炮击（dragon_golems:golem_cannon_upgrade）----
+
+    /**
+     * 这条龙装没装「傀儡炮击」升级。
+     *
+     * <p><b>按类型认，不按 id 认</b>：升级是资源路径写死的（{@code dragon_golems:golem_cannon}），
+     * 但 {@code getModifiers()} 这张表里放的是<b>注册出来的实例</b>，而实例来自注册表 ——
+     * 断点重载 / 第三方换实现时 id 可能还在、类却换了。这里只认自己的类，
+     * 好处是"这条升级是不是我们的"永远确定；坏处是如果有人照着我们的 id 重注册一条，
+     * 这里会认为没装（那是刻意的：别人家的实现不该偷偷开我们的开火逻辑）。
+     *
+     * <p>两端都能算：{@code modifiers} 在客户端由 {@code writeSpawnData / readSpawnData}
+     * → {@code updateAttributes} 填出来（不走 {@code SynchedEntityData}，见 {@code DragonDebug.RENDER}），
+     * 所以客户端模型那边问它也不会拿到 null 表。
+     */
+    public boolean hasGolemCannon() {
+        for (GolemModifier modifier : this.getModifiers().keySet()) {
+            if (modifier instanceof DragonGolemCannonModifier) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 背上的傀儡要不要"缴械"（乘坐期间不许攻击）。
+     *
+     * <p>这是「傀儡炮击」的<b>代价</b>，不是独立开关：装了炮击之后傀儡从"炮台"变成"炮弹"，
+     * 留在背上就不该还能开火。配置项 {@code cannon.disarmPassengers} 只是给整合包作者留的退路
+     * （比如想要"又能打又能投"的超模玩法）。
+     */
+    public boolean cannonDisarmsPassengers() {
+        return this.hasGolemCannon() && DragonGolemConfig.golemCannonDisarmPassengers();
+    }
+
+    /**
+     * 下一发炮击还要等多少 tick（0 = 就绪）。
+     *
+     * <p>只是服务端的一个计数器，<b>刻意不同步</b>：客户端不需要知道冷却，
+     * 也没有任何表现依赖它（真要给玩家看，应该走 HUD，而不是每 tick 同步一个 int）。
+     */
+    public int cannonCooldown() {
+        return this.cannonCooldown;
+    }
+
+    /** 写冷却（发射成功后由 {@link DragonGolemCannon} 置成配置值）。 */
+    public void setCannonCooldown(int ticks) {
+        this.cannonCooldown = Math.max(0, ticks);
+    }
+
+    /** 傀儡炮击的冷却计数器（tick，服务端专用）。 */
+    private int cannonCooldown;
+
     /**
      * {@code PASSIVE} 只用来关掉"它自己索敌"，<b>不该挡玩家让它打谁</b>。
      *
@@ -2245,6 +2304,11 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         // 放在最前面，因为本 tick 里 goal 的 canUse/setTarget 都会问 canAttackType。
         this.riderCombat = this.getControllingPassenger() != null
                 && (this.orderedSkill >= 0 || this.pendingSkill == DragonSkill.DIVE);
+        // 「傀儡炮击」的代价：装在背上的傀儡先缴械，再让 goal 跑 ——
+        // 目标必须在 goalSelector.tick() 之前清掉，否则近战 goal 还会拿着旧目标挥一下。
+        if (!this.level().isClientSide && this.cannonDisarmsPassengers()) {
+            DragonGolemCannon.disarmPassengers(this);
+        }
         // "货舱模式"每 tick 维护一次（背上傀儡 + 没玩家 → 原地悬停不游走）。
         // 必须在 super.aiStep() 之前：goal 的取用发生在那里面。
         this.tickGolemPassengerMode();

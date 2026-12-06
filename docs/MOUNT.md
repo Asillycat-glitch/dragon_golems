@@ -324,6 +324,55 @@ return count <= Math.min(size * 2 - 1, 3) && total <= getBbWidth() + 1e-3;
   里没有任何"是不是乘客"的检查，看起来会跑；但 vanilla 对乘客的移动类 AI 有特殊处理）。
   这是"傀儡能不能在龙背上开火"的前提。
 
+### 傀儡炮击（0.7，升级 `dragon_golems:golem_cannon_upgrade`）
+
+把"背上的傀儡"从**炮台**改成**炮弹**：龙装上这条升级之后，会按冷却把一名傀儡乘客朝目标丢出去，
+傀儡落点按"发射高度 + 它自己的攻击 / 血量 / 体型"结算一次范围伤害。
+升级描述（玩家看到的原文）：
+
+> 傀儡可以将骑乘的傀儡丢出去炮击敌人
+
+**代价（这条升级的取舍）**：装了它之后，**乘坐期间傀儡不再攻击**。傀儡从射手变成弹药，
+留在背上不该还能开火 —— 否则"投不投都一样"，这条升级就是纯增益。
+
+| 环节 | 实现 |
+|---|---|
+| 升级注册 | `DragonGolemItems.CANNON`（modifier，注册进本家 `modulargolems:modifier`，id `dragon_golems:golem_cannon`）+ `CANNON_UPGRADE`（`SimpleUpgradeItem`） |
+| 只给龙装 | `DragonGolemCannonModifier#fitsOn` → `type == DragonGolemItems.TYPE`（升级台/铁砧都读这一处） |
+| 每 tick 推进 | `DragonGolemCannonModifier#onAiStep` → `DragonGolemCannon.tickDragon`（本家这段只在服务端跑） |
+| 挑弹药 | `pickAmmo`：背上的傀儡里离目标最近的一只 |
+| 弹道 | `solveArc`：与原版递推 `v ← v×0.98 − 0.08` 同一套闭式解，`vx = dx/S`、`vy = (dy + 4t)/S − 4`（`S = Σ0.98ᵏ`）；竖直夹 `[-1.2, 1.6]`，水平封顶 `speed×2` |
+| 飞行中 | `LivingEvent.LivingTickEvent` 每 tick 把 `velocityAt(age)` **写回去**（否则本家的跟随/索敌 AI 会把抛物线拧歪）、`getNavigation().stop()`、`fallDistance = 0` |
+| 引爆条件 | 落地 / 入水 / 撞墙 / 砸到合法目标 / 飞行超时（160 tick）/ 掉出世界 |
+| 范围伤害 | 半径 `2 + 体型 + 下落×0.15`（夹 2~10）；基伤 `(攻击+4) × 血量/40 × 体型宽/1.4 × 0.6 × 高度加成 × damageFactor`，高度加成 `1 + min(下落/8, 2)`（封顶 3 倍）；按距离线性衰减到 50% |
+| 伤害通道 | `DragonGolemEntity.dealSkillDamage` → 本家"靠伤害事件生效"的升级（药水/加成/穿甲/吸血…）对炮击同样有效；龙死了就退化成 `mobAttack(傀儡)` |
+| 不误伤 | `validVictim`：排除自己/龙/玩家/龙背上的其它乘客/`isAlliedTo`/同主人傀儡。**刻意不用 `dragon.canAttack`** —— 装了坐骑升级（PASSIVE）的龙对谁都是"不能打"，拿它当过滤会让炮击彻底空放 |
+
+**"不攻击"是怎么做到的**：`GolemPassengerNoAttackMixin` 在 `AbstractGolemEntity#canAttack` 的 HEAD
+直接返回 false（这是本家"能不能打这个人"的唯一出口，`setTarget` 就在它后面），
+再加两处补刀 —— 上背瞬间（`DragonGolemEntity.addPassenger`）和每 tick
+（`DragonGolemEntity.aiStep` 开头调 `DragonGolemCannon.disarmPassengers`，**在 goal 跑之前**）
+清掉旧目标、把远程模式压回近战。
+
+> ⚠ 目标方法有**两个名字**：`canAttack` 在本家 jar（reobf 后）叫 `m_6779_`（它覆写了原版的
+> `LivingEntity#canAttack`），开发环境里叫 `canAttack`。所以 `@Inject(method = {"canAttack", "m_6779_"})`
+> 两个候选都写；不要指望 refmap —— 那张表是给原版成员用的（`Player#wantsToStopRiding → m_36342_`），
+> 本家自己的类在 srg→mcp 表里没有条目。
+
+**配置**（`l2_configs/dragon_golems-common.toml`，`[cannon]` 段）：
+`enabled`（总开关，关掉连"缴械"一起失效）/ `cooldownTicks`（默认 80 = 4 秒）/
+`range`（默认 48 格）/ `speed`（默认 1.4 格/tick）/ `lead`（提前量，默认 0.5）/
+`damageFactor`（默认 1.0）/ `disarmPassengers`（默认 true = 代价生效）。
+
+**为什么不用本家 `EarthquakeHelper`**：那套"大跳"挂在 `GolemMeleeGoal` 上，要求傀儡自己站在地上、
+自己寻路贴近目标再起跳；而炮弹是**从龙背上被丢出去**的（起点在空中、没有寻路、没有助跑），
+落地判定也要按飞行体算。硬套要么伪造假目标、要么改本家 goal 调度，副作用比收益大。
+手感是对齐的：抛物线初速 + 落地震击 + 烟尘。
+
+**未实测**：`runClient` / `runServer` 都起不来（上游 l2library 的 `AbstractArrowMixin` 在
+1.20.1 + Mixin 0.8.5 下 `@Shadow f_36697_` 找不到，见 `DEV-RUN.md`），
+所以炮击的数值与手感要进整合包实机调；具体入口见 `HANDOVER.md` 第六节。
+
 ### 骑手技能键（R / G / V）
 
 | 键 | 技能 | 冷却 |

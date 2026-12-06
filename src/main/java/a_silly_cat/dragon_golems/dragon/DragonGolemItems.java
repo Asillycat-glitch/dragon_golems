@@ -12,6 +12,8 @@ import dev.xkmc.l2library.base.L2Registrate;
 import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.content.item.golem.GolemPart;
+import dev.xkmc.modulargolems.content.item.upgrade.SimpleUpgradeItem;
+import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -136,6 +138,41 @@ public final class DragonGolemItems {
     /** 大傀儡胚料：切石机切成上面五个部件；图标暂借 `modulargolems:metal_golem_template`。 */
     public static final ItemEntry<Item> TEMPLATE =
             REG.item("dragon_golem_template", Item::new).register();
+
+    // ---- 「傀儡炮击」升级（dragon_golems:golem_cannon_upgrade）----
+    // 这条升级本身是<b>本家的 modifier 体系</b>，不是我们新造的一套：
+    //   * modifier 注册进本家的 {@code modulargolems:modifier} 注册表（id = dragon_golems:golem_cannon）；
+    //   * 物品是 {@code SimpleUpgradeItem}，升级台 / 铁砧认的就是它（{@code UpgradeItem.LIST}）；
+    //   * 升不升级看 {@code GolemModifier#fitsOn}（只认龙，见 DragonGolemCannonModifier）。
+    // 名字键不用 {@code defaultLang()} 生成的那套（那是 datagen 用的，我们手写 lang），
+    // tooltip 由 modifier 自己给，见 DragonGolemCannonModifier#getTooltip。
+    //
+    // ★ 注册必须走 {@code generic(GolemTypes.MODIFIERS, ...)}：本家 {@code GolemTypes.MODIFIERS}
+    //   是一个 {@code RegistryInstance}（record：supplier + RegistryKey），只暴露 {@code get()}，
+    //   没有 register 方法 —— 往那个 Forge 注册表里加条目的唯一入口就是 Registrate 的 generic。
+
+    /**
+     * 傀儡炮击的 modifier。<b>泛型参数要显式写</b>：{@code generic} 的签名是
+     * {@code <T extends NamedEntry<T>, P extends T>}，只给一个参数时 Java 推断不出 P。
+     */
+    public static final RegistryEntry<DragonGolemCannonModifier> CANNON = REG
+            .<GolemModifier, DragonGolemCannonModifier>generic(GolemTypes.MODIFIERS, "golem_cannon",
+                    DragonGolemCannonModifier::new)
+            .register();
+
+    /**
+     * 升级物品。{@code SimpleUpgradeItem} 的构造函数第 2 个参数是 {@code Supplier<GolemModifier>}
+     * —— {@link RegistryEntry} 本身就是一个 Supplier，所以直接传 {@link #CANNON}。
+     *
+     * <p>第 3 个参数是等级（1 = 只有一级），第 4 个是"附魔光效"（false = 普通升级的样子）。
+     */
+    public static final ItemEntry<SimpleUpgradeItem> CANNON_UPGRADE = REG
+            .<SimpleUpgradeItem>item("golem_cannon_upgrade",
+                    // ★ 这里必须是 `() -> CANNON.get()` 而不是直接传 CANNON：
+                    //   SimpleUpgradeItem 要的是 Supplier<GolemModifier>，而 CANNON 的类型是
+                    //   RegistryEntry<DragonGolemCannonModifier>（泛型不协变），直接传编译不过。
+                    p -> new SimpleUpgradeItem(p, () -> CANNON.get(), 1, false))
+            .register();
 
     // ---- 龙铠：四件 × 三档材质（铁 / 钻石 / 下界合金）----
     // 槽位约定：龙头 HEAD、龙身 CHEST、四肢 LEGS、龙尾 FEET，和 DragonGolemMenuControl 的四个甲槽对应。

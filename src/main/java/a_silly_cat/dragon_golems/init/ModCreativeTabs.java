@@ -86,6 +86,8 @@ public final class ModCreativeTabs {
                         for (ItemEntry<DragonArmorItem> armor : DragonGolemItems.ARMOR_ITEMS) {
                             output.accept(armor.get());
                         }
+                        // 升级：傀儡炮击（放在最末，和上面的"装配材料"分开）
+                        output.accept(DragonGolemItems.CANNON_UPGRADE.get());
                     })
                     .build());
 
