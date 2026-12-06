@@ -867,8 +867,8 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         return false;
     }
 
-    /** 驾驶座之外还能坐几个傀儡乘客。 */
-    private static final int MAX_GOLEM_PASSENGERS = 3;
+    /** 驾驶座之外还能坐几个傀儡乘客（2 列 × 3 排）。 */
+    private static final int MAX_GOLEM_PASSENGERS = 6;
 
     /**
      * 乘客坐在背上：<b>沿机体轴向排座</b>。
@@ -889,14 +889,29 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         if (index < 0) {
             return;
         }
-        // 每往后一个座位，沿机体方向退 SPACING 像素（模型像素，再经 rotateAndLift 换算成格）
-        double forwardPx = RIDER_FORWARD_PX - index * RIDER_SEAT_SPACING_PX;
+        // 座位布局（2026-12-06）：
+        //   0 号 = 驾驶座（玩家，没有玩家时由第一个傀儡占）；
+        //   1..6 = 傀儡炮台，2 列 × 3 排，沿机体向后、左右各一列。
+        double forwardPx;
+        double sidePx = 0.0D;
+        if (index <= 0) {
+            forwardPx = RIDER_FORWARD_PX;
+        } else {
+            int seat = index - 1;
+            int row = seat / 2;
+            int col = seat % 2;
+            forwardPx = RIDER_FORWARD_PX - (row + 1) * RIDER_SEAT_SPACING_PX;
+            sidePx = (col == 0 ? -1.0D : 1.0D) * RIDER_SEAT_SIDE_PX;
+        }
         // 竖向锚在"背脊表面"上（模型像素只用来找那个点），傀儡乘客再往上抬一点点，免得和玩家的腿重叠
         double surfacePx = RIDER_SURFACE_UP_PX - (index == 0 ? 0.0D : RIDER_PASSENGER_UP_PX);
         double[] upForward = this.rotateAndLift(surfacePx, forwardPx, this.getBodyPitch());
         double yaw = Math.toRadians(this.yBodyRot);
         double forwardX = -Math.sin(yaw);
         double forwardZ = Math.cos(yaw);
+        double rightX = Math.cos(yaw);
+        double rightZ = Math.sin(yaw);
+        double side = sidePx * PX * this.bodyScale();
         // ★ 竖向 = 模型背脊表面 − 下沉量，而下沉量按体型等比放大、**最多放大到 1 倍体型那一档**：
         //   - 缩小体型（scale < 1）：下沉量与旧公式完全一致（表面与座位一起等比缩小），
         //     小体型的手感零变化 —— 不然"固定 0.70 格"会把缩小 4 档的龙（表面才 0.6 格高）
@@ -906,9 +921,9 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         //   横向与前后仍按模型像素 × 体型，所以大体型时座位自然铺开在更宽的背上。
         double sink = RIDER_SINK * Math.min(1.0D, this.bodyScale());
         setPos.accept(passenger,
-                this.getX() + forwardX * upForward[1],
+                this.getX() + forwardX * upForward[1] + rightX * side,
                 this.getY() + upForward[0] - sink + passenger.getMyRidingOffset(),
-                this.getZ() + forwardZ * upForward[1]);
+                this.getZ() + forwardZ * upForward[1] + rightZ * side);
     }
 
     /**
@@ -976,8 +991,10 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         return this.pickRadiusFor(this.getBoundingBox(), DragonGolemConfig.bodyPickRadius());
     }
 
-    /** 相邻两个座位之间沿机体方向的距离（模型像素，1 格 = 16 像素）。 */
-    private static final double RIDER_SEAT_SPACING_PX = 9.0D;
+    /** 相邻两排座位之间沿机体方向的距离（模型像素，1 格 = 16 像素）。 */
+    private static final double RIDER_SEAT_SPACING_PX = 12.0D;
+    /** 同一排左右两个座位各自离机体中线的距离（模型像素）。 */
+    private static final double RIDER_SEAT_SIDE_PX = 8.0D;
     /** 傀儡乘客比驾驶座再抬高多少（模型像素；模型 y 越小越高，所以是从表面值里减掉它）。 */
     private static final double RIDER_PASSENGER_UP_PX = 3.0D;
 

@@ -291,12 +291,13 @@ return count <= Math.min(size * 2 - 1, 3) && total <= getBbWidth() + 1e-3;
   上不去"是**原版**的 `boardingCooldown`（`Entity#canRide`，60 tick），全游戏载具共用，没有动。
 - **`getControllingPassenger()` 按"乘客里有没有玩家"回答**（而不是"0 号位是不是玩家"），
   免得列表顺序一旦错位就退化成"没人驾驶、按键全无反应"。
-- 座位：`positionRider` 沿机体轴向排座（驾驶座在前、傀儡乘客依次向后），换算和龙头/龙嘴同一套
-  （`rotateAndLift`），所以龙俯仰时整排座位跟着一起转。
+- 座位：`positionRider` 按 **2 列 × 3 排** 排傀儡炮台（驾驶座居中在前，后面 6 个炮台位），
+  换算和龙头/龙嘴同一套（`rotateAndLift`），所以龙俯仰时整排座位跟着一起转；
+  左右间距是 `RIDER_SEAT_SIDE_PX`，排在 `RIDER_SEAT_SPACING_PX`。
 
 ### 傀儡乘客（炮台）
 
-龙背上除了驾驶座还能坐傀儡（`MAX_GOLEM_PASSENGERS = 3`）。**怎么让傀儡上去**：拿装好傀儡的
+龙背上除了驾驶座还能坐傀儡（`MAX_GOLEM_PASSENGERS = 6`）。**怎么让傀儡上去**：拿装好傀儡的
 **成品（holder）右键龙** —— 本家的 `GolemHolder.interactLivingEntity` 会在龙的位置召唤它，
 并对它调 `checkRide(龙)`。
 
