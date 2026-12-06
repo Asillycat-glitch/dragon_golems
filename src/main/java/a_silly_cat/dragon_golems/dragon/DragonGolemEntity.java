@@ -857,8 +857,12 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
             return this.getPassengers().stream().noneMatch(p -> p instanceof Player);
         }
         if (passenger instanceof AbstractGolemEntity<?, ?>) {
-            // 傀儡：驾驶座被占了也能上来（那就是乘客位），但总数有上限
-            return this.getPassengers().size() < 1 + MAX_GOLEM_PASSENGERS;
+            // 傀儡：只数"傀儡乘客"，不把玩家算进上限。
+            // 之前写的是"总乘客 < 1 + MAX"，没玩家时能塞 4 个傀儡；现在严格 3 个。
+            long golems = this.getPassengers().stream()
+                    .filter(p -> p instanceof AbstractGolemEntity<?, ?>)
+                    .count();
+            return golems < MAX_GOLEM_PASSENGERS;
         }
         return false;
     }
