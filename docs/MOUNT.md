@@ -294,6 +294,7 @@ return count <= Math.min(size * 2 - 1, 3) && total <= getBbWidth() + 1e-3;
 - 座位：`positionRider` 按 **2 列 × 3 排** 排傀儡炮台（驾驶座居中在前，后面 6 个炮台位），
   换算和龙头/龙嘴同一套（`rotateAndLift`），所以龙俯仰时整排座位跟着一起转；
   左右间距是 `RIDER_SEAT_SIDE_PX`，排在 `RIDER_SEAT_SPACING_PX`。
+  穿 CHEST 龙铠时所有乘客再抬 `RIDER_CHEST_ARMOR_LIFT_PX`（3 像素），坐在背刺尖上方一点点。
 
 ### 傀儡乘客（炮台）
 

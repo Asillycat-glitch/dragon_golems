@@ -50,6 +50,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -385,7 +386,7 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
      */
     private static final double TAIL_START_PX = 60.0D;
     private static final int[] TAIL_SEGMENTS = {1, 3, 5, 7, 9, 11};
-    private static final double TAIL_UP_PX = 10.0D;
+    private static final double TAIL_UP_PX = 20.0D;
     /**
      * 躯干：模型身体是 24 × 24 × 64 像素的长条（≈ 2.55 × 2.55 × 6.8 格），
      * 而本体的判定箱只有 2.6 × 2.6，身体两端全都没盖住 —— 表现就是"打龙腹/龙背打不到"。
@@ -905,6 +906,10 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
         }
         // 竖向锚在"背脊表面"上（模型像素只用来找那个点），傀儡乘客再往上抬一点点，免得和玩家的腿重叠
         double surfacePx = RIDER_SURFACE_UP_PX - (index == 0 ? 0.0D : RIDER_PASSENGER_UP_PX);
+        // 穿胸甲时再整体抬高：龙身甲背上有一排背刺，不抬腿会插进刺里。
+        if (this.hasChestArmor()) {
+            surfacePx -= RIDER_CHEST_ARMOR_LIFT_PX;
+        }
         double[] upForward = this.rotateAndLift(surfacePx, forwardPx, this.getBodyPitch());
         double yaw = Math.toRadians(this.yBodyRot);
         double forwardX = -Math.sin(yaw);
@@ -995,6 +1000,13 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
     private static final double RIDER_SEAT_SPACING_PX = 12.0D;
     /** 同一排左右两个座位各自离机体中线的距离（模型像素）。 */
     private static final double RIDER_SEAT_SIDE_PX = 8.0D;
+    /**
+     * 穿着胸甲时，所有乘客再整体抬高多少（模型像素）。
+     *
+     * <p>龙身甲（胸甲）背上有一排背刺；不抬的话乘客的腿会插进刺里。3 像素 ≈ 1 倍体型 0.32 格，
+     * 刚好坐到刺尖上方一点点；觉得还不够就加大，觉得悬空就调小。
+     */
+    private static final double RIDER_CHEST_ARMOR_LIFT_PX = 3.0D;
     /** 傀儡乘客比驾驶座再抬高多少（模型像素；模型 y 越小越高，所以是从表面值里减掉它）。 */
     private static final double RIDER_PASSENGER_UP_PX = 3.0D;
 
@@ -2081,6 +2093,11 @@ public class DragonGolemEntity extends SweepGolemEntity<DragonGolemEntity, Drago
     /** 背着傀儡当炮台（没有玩家驾驶）。 */
     public boolean isGolemCargoMode() {
         return this.hasGolemPassenger() && this.getControllingPassenger() == null;
+    }
+
+    /** 龙身（CHEST）槽里有没有东西——目前就是四件龙铠里的胸甲。 */
+    private boolean hasChestArmor() {
+        return !this.getWrapperOfHand(EquipmentSlot.CHEST).getItem().isEmpty();
     }
 
     /** 背上是不是有傀儡乘客（不含玩家）。 */

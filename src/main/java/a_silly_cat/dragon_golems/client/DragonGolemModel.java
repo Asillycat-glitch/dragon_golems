@@ -442,7 +442,7 @@ public class DragonGolemModel extends HierarchicalModel<DragonGolemEntity>
         // ---- 尾巴：从身体后方向后甩 ----
         // 同样先记录再推进；起点 60 是让第一段和身体尾部（z 到 56）重叠，避免出现缝。
         float tx = 0.0F;
-        float ty = 10.0F;
+        float ty = 20.0F;
         float tz = 60.0F;
         for (int j = 0; j < TAIL; j++) {
             float segYaw = (float) Math.PI;
